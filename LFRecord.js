@@ -1,65 +1,36 @@
-import sqlite3 from "sqlite3";
+import { DatabaseSync } from "node:sqlite";
 
-const db = new sqlite3.Database('./LFRecord.db');
+const db = new DatabaseSync(
+    new URL("./LFRecord.db", import.meta.url),
+    { readOnly: true }
+);
 
-export function searchByNameAndState(name, stateCode) {
-  return new Promise((resolve, reject) => {
-    const query = `
-      SELECT * FROM LFRecord 
-      WHERE cityNm LIKE ? AND stCd = ?
-    `;
-    
-    db.all(query, [`%${name}%`, stateCode], (err, rows) => {
-      if (err) {
-        reject(err);
-      } else {
-        resolve(rows);
-      }
-    });
-  });
+export async function searchByNameAndState(name, stateCode) {
+    return db.prepare(`
+        SELECT * FROM LFRecord
+        WHERE cityNm LIKE ? AND stCd = ?
+    `).all(`%${name}%`, stateCode).map(row => ({ ...row }));
 }
 
+export async function searchByObs(obs) {
+    const query = obs.length <= 4
+        ? "SELECT * FROM LFRecord WHERE obsStn = ?"
+        : "SELECT * FROM LFRecord WHERE primTecci = ?";
 
-export function searchByObs(obs) {
-  return new Promise((resolve, reject) => {
-    let query = `SELECT * FROM LFRecord WHERE primTecci = ?`;
-
-    if (obs.length <= 4) {
-      query = `SELECT * FROM LFRecord WHERE obsStn = ?`;
-    }
-    
-    db.get(query, [obs], (err, row) => {
-      if (err) {
-        reject(err);
-      } else {
-        resolve(row || null);
-      }
-    });
-  });
+    const row = db.prepare(query).get(obs);
+    return row ? { ...row } : null;
 }
 
-export function searchByCoopId(coopId) {
-  return new Promise((resolve, reject) => {
-    const query = `SELECT * FROM LFRecord WHERE coopId = ?`;
-    
-    db.get(query, [coopId], (err, row) => {
-      if (err) {
-        reject(err);
-      } else {
-        resolve(row || null);
-      }
-    });
-  });
+export async function searchByCoopId(coopId) {
+    const row = db.prepare(`
+        SELECT * FROM LFRecord WHERE coopId = ?
+    `).get(coopId);
+
+    return row ? { ...row } : null;
 }
 
-export function getTableSchema() {
-  return new Promise((resolve, reject) => {
-    db.all("PRAGMA table_info(LFRecord)", (err, rows) => {
-      if (err) {
-        reject(err);
-      } else {
-        resolve(rows.map(r => r.name));
-      }
-    });
-  });
+export async function getTableSchema() {
+    return db.prepare("PRAGMA table_info(LFRecord)")
+        .all()
+        .map(row => row.name);
 }

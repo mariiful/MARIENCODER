@@ -20,7 +20,7 @@ remote_config = "/home/dgadmin/config/current/config.py"
 def fetch_remote_config():
     client = paramiko.SSHClient()
     client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-    client.connect(hostname=config['SFTP']['IP'], username=config['SFTP']['USERNAME'], password=config['SFTP']['PASSWORD'])
+    client.connect(hostname=config['SFTP']['IP'], port=config['SFTP']['PORT'], username=config['SFTP']['USERNAME'], password=config['SFTP']['PASSWORD'])
     
     sftp = client.open_sftp()
     local_path = os.path.join(remote_root, "config.py")
